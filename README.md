@@ -135,5 +135,13 @@ BSc IT Student | Cybersecurity Enthusiast
 GitHub: https://github.com/prathameshk-programmer
 
 ---
+## Documentation
+
+Explore the technical documentation of RANSOMLAB:
+
+- [System Architecture](docs/ARCHITECTURE.md) – Overview of the application structure, modules and workflow.
+- [Detection Methodology](docs/DETECTION_METHODOLOGY.md) – Explanation of behavioural analysis, risk scoring and threat findings.
+- [Recovery Workflow](docs/RECOVERY_WORKFLOW.md) – Details about snapshot creation, file restoration and integrity verification.
+
 
 *RANSOMLAB – Simulate. Analyse. Detect. Recover.*
