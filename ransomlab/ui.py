@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QPushButton, QVBoxLayout, QHBoxLayout, QGridLayout,
     QStackedWidget, QTableWidget, QTableWidgetItem,
     QHeaderView, QComboBox, QMessageBox, QFileDialog,
-    QTextEdit, QGraphicsOpacityEffect, QSizePolicy
+    QTextEdit, QSizePolicy
 )
 
 from .engine import PROFILES, generate_events
@@ -31,152 +31,59 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "data" / "integrity_manifest.json"
 
 
-STYLESHEET = """
-QMainWindow, QWidget {
-    background-color: #080707;
-    color: #E8DDCF;
-    font-family: "Consolas", "Segoe UI";
-    font-size: 10pt;
+THEMES = {
+    "Matte Crimson": {
+        "bg": "#09090B", "sidebar": "#151317", "panel": "#252027",
+        "panel_hot": "#401B29", "terminal": "#101014", "border": "#754052",
+        "border_soft": "#49303A", "border_hot": "#C04462", "accent": "#D52E55",
+        "accent_bright": "#FF6483", "accent_soft": "#B52B4D", "accent_deep": "#762039",
+        "accent_hover": "#922847", "button": "#38202A", "button_hover": "#542738",
+        "text": "#F0E6E9", "heading": "#FFFFFF", "muted": "#C0AEB5",
+        "soft_text": "#FFD2DC", "track": "#59303E", "success": "#43D995",
+        "warning": "#F0B94D", "danger": "#FF405E"
+    },
+    "Arctic Blue": {
+        "bg": "#08121D", "sidebar": "#102333", "panel": "#18364B",
+        "panel_hot": "#204C66", "terminal": "#0C1B28", "border": "#376B8D",
+        "border_soft": "#294B63", "border_hot": "#4BA7D9", "accent": "#29B8F2",
+        "accent_bright": "#8BE0FF", "accent_soft": "#2389BC", "accent_deep": "#155477",
+        "accent_hover": "#216F98", "button": "#20435B", "button_hover": "#2B5C78",
+        "text": "#E4F3FA", "heading": "#FFFFFF", "muted": "#A9C4D3",
+        "soft_text": "#D0F0FF", "track": "#315B73", "success": "#48D6A0",
+        "warning": "#F1C76B", "danger": "#FF707A"
+    },
+    "Hacker Green": {
+        "bg": "#080F0A", "sidebar": "#102018", "panel": "#1B3525",
+        "panel_hot": "#245033", "terminal": "#0D1B12", "border": "#39764B",
+        "border_soft": "#2B5237", "border_hot": "#50A96A", "accent": "#35D979",
+        "accent_bright": "#8BFFB1", "accent_soft": "#29A95B", "accent_deep": "#17643A",
+        "accent_hover": "#247D49", "button": "#20432D", "button_hover": "#2C5B3C",
+        "text": "#E4F2E8", "heading": "#FFFFFF", "muted": "#A9C7B1",
+        "soft_text": "#C9FFDA", "track": "#315D3D", "success": "#35D979",
+        "warning": "#EAC65C", "danger": "#FF6B70"
+    },
+    "Midnight Blue": {
+        "bg": "#090D1B", "sidebar": "#141D35", "panel": "#202E50",
+        "panel_hot": "#2B3F6D", "terminal": "#0D1427", "border": "#435D99",
+        "border_soft": "#30446E", "border_hot": "#6D91D9", "accent": "#668CFF",
+        "accent_bright": "#A9BDFF", "accent_soft": "#4D70D1", "accent_deep": "#304B9B",
+        "accent_hover": "#405FB5", "button": "#26385F", "button_hover": "#354C7B",
+        "text": "#E8ECFA", "heading": "#FFFFFF", "muted": "#B0BCDA",
+        "soft_text": "#D5DEFF", "track": "#3C507C", "success": "#52D6A0",
+        "warning": "#F0C66B", "danger": "#FF7188"
+    },
+    "Electric Blue": {
+        "bg": "#07121D", "sidebar": "#10283B", "panel": "#173C59",
+        "panel_hot": "#1D5278", "terminal": "#0B1D2D", "border": "#2875A6",
+        "border_soft": "#24516F", "border_hot": "#35A9EC", "accent": "#159CEB",
+        "accent_bright": "#70CEFF", "accent_soft": "#1478B5", "accent_deep": "#10527D",
+        "accent_hover": "#176E9F", "button": "#1B4563", "button_hover": "#245D80",
+        "text": "#E2F3FC", "heading": "#FFFFFF", "muted": "#A8C8DA",
+        "soft_text": "#C7ECFF", "track": "#2B5878", "success": "#4AD8A0",
+        "warning": "#F0C66B", "danger": "#FF6878"
+    }
 }
-QFrame#Sidebar {
-    background-color: #100909;
-    border-right: 1px solid #3A1A1A;
-}
-QFrame#TopBar {
-    background-color: #120A0A;
-    border: 1px solid #49301A;
-    border-radius: 9px;
-}
-QFrame#Panel {
-    background-color: rgba(10, 19, 15, 245);
-    border: 1px solid #49301A;
-    border-radius: 10px;
-}
-QFrame#PanelHot {
-    background-color: #1C0E0E;
-    border: 1px solid #9A702B;
-    border-radius: 10px;
-}
-QFrame#TerminalPanel {
-    background-color: #050404;
-    border: 1px solid #6B471B;
-    border-radius: 8px;
-}
-QLabel#Logo {
-    color: #D8B15A;
-    font-size: 25px;
-    font-weight: 900;
-    letter-spacing: 3px;
-}
-QLabel#Subtitle, QLabel#Muted {
-    color: #A58C62;
-    font-size: 9pt;
-}
-QLabel#PageTitle {
-    color: #F4DFA7;
-    font-size: 23px;
-    font-weight: bold;
-    letter-spacing: 1px;
-}
-QLabel#StatValue {
-    color: #E2BD68;
-    font-size: 28px;
-    font-weight: bold;
-}
-QLabel#SectionLabel {
-    color: #E2C477;
-    font-size: 10pt;
-    font-weight: bold;
-    letter-spacing: 1px;
-}
-QLabel#TopStatus {
-    color: #E2BD68;
-    font-weight: bold;
-}
-QPushButton {
-    background-color: #211010;
-    color: #E7DCCB;
-    border: 1px solid #61431E;
-    border-radius: 6px;
-    padding: 10px 12px;
-    text-align: left;
-}
-QPushButton:hover {
-    background-color: #321515;
-    border: 1px solid #D8B15A;
-    color: #F0D48A;
-}
-QPushButton:pressed {
-    background-color: #402020;
-}
-QPushButton#Primary {
-    background-color: #503015;
-    border: 1px solid #E2BD68;
-    color: #FFF0C7;
-    font-weight: bold;
-    text-align: center;
-    padding: 12px 16px;
-}
-QPushButton#Primary:hover {
-    background-color: #87591E;
-}
-QPushButton#Danger {
-    background-color: #351116;
-    border: 1px solid #B83A4A;
-    color: #FFB8C0;
-    font-weight: bold;
-}
-QPushButton#Navigation {
-    background-color: transparent;
-    border: 1px solid transparent;
-    padding: 12px 10px;
-    color: #B59B70;
-}
-QPushButton#Navigation:hover {
-    background-color: #281010;
-    border: 1px solid #76501D;
-    color: #F4DFA7;
-}
-QComboBox, QTextEdit, QTableWidget {
-    background-color: #100909;
-    color: #E8DDCF;
-    border: 1px solid #76501D;
-    border-radius: 6px;
-    padding: 7px;
-    selection-background-color: #76501D;
-}
-QComboBox QAbstractItemView {
-    background-color: #1A0D0D;
-    color: #E8DDCF;
-    selection-background-color: #76501D;
-}
-QHeaderView::section {
-    background-color: #281111;
-    color: #F0D48A;
-    border: none;
-    border-bottom: 1px solid #9A702B;
-    padding: 9px;
-    font-weight: bold;
-}
-QTableWidget {
-    gridline-color: #3A1A1A;
-    selection-background-color: #3A1919;
-    alternate-background-color: #160C0C;
-}
-QScrollBar:vertical {
-    background: #100909;
-    width: 9px;
-}
-QScrollBar::handle:vertical {
-    background: #9A702B;
-    border-radius: 4px;
-    min-height: 25px;
-}
-QScrollBar::handle:vertical:hover {
-    background: #D8B15A;
-}
-"""
-
+ACTIVE_THEME = THEMES["Matte Crimson"]
 
 class ScanlineHeader(QFrame):
     """Animated command-centre banner with moving scan lines."""
@@ -196,13 +103,13 @@ class ScanlineHeader(QFrame):
         super().paintEvent(event)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pen = QPen(QColor(63, 255, 145, 24), 1)
+        pen = QPen(QColor(255, 45, 65, 22), 1)
         painter.setPen(pen)
         y = self.phase
         while y < self.height():
             painter.drawLine(1, y, self.width() - 2, y)
             y += 12
-        painter.setPen(QPen(QColor(65, 255, 145, 45), 1))
+        painter.setPen(QPen(QColor(255, 45, 65, 42), 1))
         x = (self.phase * 7) % max(1, self.width())
         painter.drawLine(x, 1, x, self.height() - 2)
 
@@ -233,7 +140,7 @@ class RadarWidget(QWidget):
         y = (self.height() - side) / 2
         cx, cy = self.width() / 2, self.height() / 2
         radius = side / 2
-        painter.setPen(QPen(QColor("#6B471B"), 1))
+        painter.setPen(QPen(QColor(ACTIVE_THEME["border_soft"]), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         for scale in (1.0, 0.72, 0.44, 0.16):
             r = radius * scale
@@ -242,85 +149,62 @@ class RadarWidget(QWidget):
         painter.drawLine(int(x), int(cy), int(x + side), int(cy))
         sweep = QLinearGradient(cx, cy, cx + math.cos(math.radians(self.angle)) * radius,
                                 cy - math.sin(math.radians(self.angle)) * radius)
-        sweep.setColorAt(0, QColor(70, 255, 140, 5))
-        sweep.setColorAt(1, QColor(70, 255, 140, 150))
-        painter.setPen(QPen(QColor(70, 255, 140, 170), 2))
+        sweep.setColorAt(0, QColor(ACTIVE_THEME["accent"]).lighter(130))
+        sweep.setColorAt(1, QColor(ACTIVE_THEME["accent"]))
+        painter.setPen(QPen(QColor(ACTIVE_THEME["accent"]), 2))
         painter.drawArc(int(x), int(y), int(side), int(side),
                         self.angle * 16, 48 * 16)
         for index, (bx, by) in enumerate(self.blips):
             pulse = 120 + int(100 * (0.5 + 0.5 * math.sin(
                 math.radians(self.angle * 2 + index * 70))))
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(82, 255, 150, pulse))
+            painter.setBrush(QColor(ACTIVE_THEME["accent"]).darker(105))
             painter.drawEllipse(QPoint(int(x + bx * side), int(y + by * side)), 3, 3)
-        painter.setPen(QColor("#E2BD68"))
+        painter.setPen(QColor(ACTIVE_THEME["accent_bright"]))
         painter.setFont(QFont("Consolas", 8, QFont.Weight.Bold))
         painter.drawText(8, 14, "SIGNAL SWEEP")
 
 
 class RiskGauge(QWidget):
+    """Conventional risk score panel with a simple horizontal indicator."""
     def __init__(self):
         super().__init__()
-        self.value = 0.0
+        self.value = 0
         self.display_value = 0
-        self.pulse_angle = 0
-        self.setMinimumSize(205, 205)
-        self.animation = QVariantAnimation(self)
-        self.animation.setDuration(1500)
-        self.animation.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self.animation.valueChanged.connect(self.update_value)
-        self.pulse_timer = QTimer(self)
-        self.pulse_timer.timeout.connect(self.animate_pulse)
-        self.pulse_timer.start(35)
-
-    def update_value(self, value):
-        self.value = float(value)
-        self.display_value = round(self.value)
-        self.update()
-
-    def animate_pulse(self):
-        self.pulse_angle = (self.pulse_angle + 3) % 360
-        self.update()
+        self.setMinimumSize(205, 150)
 
     def set_value(self, target):
-        target = max(0, min(100, int(target)))
-        self.animation.stop()
-        self.animation.setStartValue(self.value)
-        self.animation.setEndValue(float(target))
-        self.animation.start()
+        self.value = max(0, min(100, int(target)))
+        self.display_value = self.value
+        self.update()
 
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        side = min(self.width(), self.height()) - 46
-        x = (self.width() - side) / 2
-        y = (self.height() - side) / 2
-        rect = (int(x), int(y), int(side), int(side))
+        width = max(80, self.width() - 42)
+        left = 21
+        top = max(62, self.height() // 2 - 5)
         if self.value >= 75:
-            color = QColor("#FF5265")
+            color = QColor(ACTIVE_THEME["danger"])
         elif self.value >= 40:
-            color = QColor("#F0B35A")
+            color = QColor(ACTIVE_THEME["warning"])
         else:
-            color = QColor("#D8B15A")
-        painter.setPen(QPen(QColor(87, 255, 154, 65), 2))
-        painter.drawArc(int(x - 9), int(y - 9), int(side + 18), int(side + 18),
-                        self.pulse_angle * 16, 85 * 16)
-        pen = QPen(QColor("#3B2118"), 12)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(pen)
-        painter.drawArc(*rect, 0, 360 * 16)
-        pen = QPen(color, 12)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(pen)
-        painter.drawArc(*rect, 90 * 16, -int(self.value * 3.6 * 16))
-        painter.setPen(QColor("#F4E8D4"))
-        painter.setFont(QFont("Consolas", 30, QFont.Weight.Bold))
-        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
+            color = QColor(ACTIVE_THEME["success"])
+        painter.setPen(QColor(ACTIVE_THEME["heading"]))
+        painter.setFont(QFont("Segoe UI", 27, QFont.Weight.DemiBold))
+        painter.drawText(0, 12, self.width(), 42,
+                         Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
                          str(self.display_value))
-        painter.setPen(QColor("#A58C62"))
-        painter.setFont(QFont("Consolas", 8))
-        painter.drawText(self.rect().adjusted(0, 47, 0, 0),
-                         Qt.AlignmentFlag.AlignCenter, "RISK / 100")
+        painter.setPen(QColor(ACTIVE_THEME["muted"]))
+        painter.setFont(QFont("Segoe UI", 9))
+        painter.drawText(0, 48, self.width(), 20,
+                         Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
+                         "RISK SCORE / 100")
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(ACTIVE_THEME["track"]))
+        painter.drawRoundedRect(left, top, width, 10, 3, 3)
+        painter.setBrush(color)
+        painter.drawRoundedRect(left, top, max(0, int(width * self.value / 100)), 10, 3, 3)
 
 
 class ActivityChart(QWidget):
@@ -357,7 +241,7 @@ class ActivityChart(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         maximum = max(self.target_values + [1.0])
         width, height = self.width(), self.height()
-        colors = [QColor("#D8B15A"), QColor("#E5C76B"), QColor("#FF5265")]
+        colors = [QColor(ACTIVE_THEME["accent"]), QColor(ACTIVE_THEME["accent_bright"]), QColor(ACTIVE_THEME["danger"])]
         bar_width = max(24, (width - 90) // 6)
         positions = [width * 0.20, width * 0.50, width * 0.80]
         for index, value in enumerate(self.values):
@@ -371,11 +255,11 @@ class ActivityChart(QWidget):
                                     max(12, bar_height + 8), 7, 7)
             painter.setBrush(colors[index])
             painter.drawRoundedRect(x, y, bar_width, max(4, bar_height), 5, 5)
-            painter.setPen(QColor("#F4E8D4"))
+            painter.setPen(QColor(ACTIVE_THEME["text"]))
             painter.setFont(QFont("Consolas", 9, QFont.Weight.Bold))
             painter.drawText(x - 10, y - 8, bar_width + 20, 18,
                              Qt.AlignmentFlag.AlignCenter, str(round(value)))
-            painter.setPen(QColor("#A58C62"))
+            painter.setPen(QColor(ACTIVE_THEME["muted"]))
             painter.setFont(QFont("Consolas", 8))
             painter.drawText(x - 22, height - 17, bar_width + 44, 16,
                              Qt.AlignmentFlag.AlignCenter, self.labels[index])
@@ -392,7 +276,7 @@ class StatCard(QFrame):
         label = QLabel(heading.upper())
         label.setObjectName("Muted")
         tag = QLabel(code)
-        tag.setStyleSheet("color:#A77A31;font-size:8pt;font-weight:bold;")
+        tag.setStyleSheet(f"color:{ACTIVE_THEME['accent_bright']};font-size:8pt;font-weight:bold;")
         top.addWidget(label)
         top.addStretch()
         top.addWidget(tag)
@@ -412,23 +296,21 @@ class TerminalFeed(QTextEdit):
         self.setObjectName("TerminalPanel")
         self.setReadOnly(True)
         self.setMaximumHeight(165)
-        self.setFont(QFont("Consolas", 9))
+        self.setFont(QFont("Segoe UI", 9))
         self.setPlaceholderText("Awaiting simulation telemetry...")
-        self.append('<span style="color:#D8B15A">[BOOT]</span> RANSOMLAB telemetry channel ready.')
-        self.append('<span style="color:#A58C62">[INFO]</span> Awaiting controlled simulation input.')
+        self.append(f'<span style="color:{ACTIVE_THEME["accent"]}">[BOOT]</span> RANSOMLAB telemetry channel ready.')
+        self.append(f'<span style="color:{ACTIVE_THEME["muted"]}">[INFO]</span> Awaiting controlled simulation input.')
 
 
 class RansomLabWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("RANSOMLAB // BLACKOUT CYBER OPERATIONS")
+        self.setWindowTitle("RANSOMLAB | Security Operations Dashboard")
         self.resize(1480, 920)
         self.setMinimumSize(1120, 760)
         self.events = []
         self.analysis = self.empty_analysis()
         self.navigation_buttons = []
-        self.page_effects = []
-        self.page_animations = []
         self.status_visible = True
         self.setup_ui()
 
@@ -441,13 +323,6 @@ class RansomLabWindow(QMainWindow):
         self.clock_timer.timeout.connect(self.update_clock)
         self.clock_timer.start(1000)
 
-        self.status_timer = QTimer(self)
-        self.status_timer.timeout.connect(self.animate_status)
-        self.status_timer.start(650)
-
-        self.ticker_timer = QTimer(self)
-        self.ticker_timer.timeout.connect(self.rotate_ticker)
-        self.ticker_timer.start(2600)
         self.ticker_messages = [
             "LOCAL LAB ENVIRONMENT // ISOLATED SIMULATION",
             "BEHAVIOURAL TELEMETRY // READY",
@@ -485,27 +360,27 @@ class RansomLabWindow(QMainWindow):
 
         logo = QLabel("RANSOMLAB")
         logo.setObjectName("Logo")
-        subtitle = QLabel("BLACKOUT // CYBER OPS")
+        subtitle = QLabel("SECURITY OPERATIONS")
         subtitle.setObjectName("Subtitle")
         side.addWidget(logo)
         side.addWidget(subtitle)
 
         divider = QFrame()
         divider.setFixedHeight(1)
-        divider.setStyleSheet("background:#6B471B;border:none;")
+        divider.setStyleSheet(f"background:{ACTIVE_THEME['border']};border:none;")
         side.addSpacing(15)
         side.addWidget(divider)
         side.addSpacing(15)
 
         self.stack = QStackedWidget()
         pages = [
-            ("01  //  COMMAND DECK", self.dashboard_page),
-            ("02  //  THREAT ENGINE", self.detection_page),
-            ("03  //  EVENT STREAM", self.activity_page),
-            ("04  //  ANALYTICS", self.analytics_page),
-            ("05  //  INTEGRITY", self.integrity_page),
-            ("06  //  RECOVERY", self.recovery_page),
-            ("07  //  FIELD NOTES", self.intelligence_page)
+            ("01  |  Dashboard", self.dashboard_page),
+            ("02  |  Threat Detection", self.detection_page),
+            ("03  |  Activity Monitor", self.activity_page),
+            ("04  |  Security Analytics", self.analytics_page),
+            ("05  |  Integrity Centre", self.integrity_page),
+            ("06  |  Recovery Centre", self.recovery_page),
+            ("07  |  Threat Intelligence", self.intelligence_page)
         ]
         for index, (name, builder) in enumerate(pages):
             button = QPushButton(name)
@@ -515,10 +390,6 @@ class RansomLabWindow(QMainWindow):
             side.addWidget(button)
             self.navigation_buttons.append(button)
             page = builder()
-            effect = QGraphicsOpacityEffect(page)
-            effect.setOpacity(1.0)
-            page.setGraphicsEffect(effect)
-            self.page_effects.append(effect)
             self.stack.addWidget(page)
 
         side.addStretch()
@@ -536,15 +407,23 @@ class RansomLabWindow(QMainWindow):
         right.setContentsMargins(18, 16, 18, 16)
         right.setSpacing(12)
 
-        self.top_banner = ScanlineHeader()
+        self.top_banner = QFrame()
+        self.top_banner.setObjectName("TopBar")
         banner_layout = QHBoxLayout(self.top_banner)
         banner_layout.setContentsMargins(18, 12, 18, 12)
-        banner_title = QLabel("BLACKOUT  /  SECURITY OPERATIONS")
-        banner_title.setStyleSheet("color:#F4DFA7;font-weight:bold;letter-spacing:1px;")
+        banner_title = QLabel("RANSOMLAB  |  SECURITY OPERATIONS")
+        banner_title.setObjectName("PageTitle")
         self.top_status = QLabel("● SYSTEM NOMINAL")
         self.top_status.setObjectName("TopStatus")
-        self.ticker_label = QLabel("LOCAL LAB ENVIRONMENT // ISOLATED SIMULATION")
+        self.ticker_label = QLabel("Educational local environment")
         self.ticker_label.setObjectName("Muted")
+        theme_label = QLabel("THEME")
+        theme_label.setObjectName("Muted")
+        self.theme_selector = QComboBox()
+        self.theme_selector.addItems(list(THEMES.keys()))
+        self.theme_selector.setMinimumWidth(145)
+        self.theme_selector.setToolTip("Change the RANSOMLAB colour palette")
+        self.theme_selector.currentTextChanged.connect(self.apply_theme)
         self.clear_session_button = QPushButton("CLEAR SESSION")
         self.clear_session_button.setObjectName("Danger")
         self.clear_session_button.setToolTip(
@@ -553,6 +432,8 @@ class RansomLabWindow(QMainWindow):
         self.clear_session_button.clicked.connect(self.clear_session)
         banner_layout.addWidget(banner_title)
         banner_layout.addStretch()
+        banner_layout.addWidget(theme_label)
+        banner_layout.addWidget(self.theme_selector)
         banner_layout.addWidget(self.clear_session_button)
         banner_layout.addWidget(self.ticker_label)
         banner_layout.addSpacing(18)
@@ -563,63 +444,233 @@ class RansomLabWindow(QMainWindow):
 
         root.addWidget(sidebar)
         root.addLayout(right, 1)
-        self.setStyleSheet(STYLESHEET)
+        self.apply_theme("Matte Crimson")
         self.change_page(0)
 
     def change_page(self, index):
-        if index < 0 or index >= self.stack.count():
+        """Show the selected page and highlight its navigation button."""
+        if not hasattr(self, "stack"):
             return
-        old_index = self.stack.currentIndex()
-        for i, button in enumerate(self.navigation_buttons):
-            if i == index:
+        if not isinstance(index, int) or index < 0 or index >= self.stack.count():
+            return
+
+        self.stack.setCurrentIndex(index)
+        theme = getattr(self, "_current_theme", ACTIVE_THEME)
+        for button_index, button in enumerate(self.navigation_buttons):
+            if button_index == index:
                 button.setStyleSheet(
-                    "background:#321313;border:1px solid #D8B15A;"
-                    "color:#F4DFA7;font-weight:bold;"
+                    f"""
+                    QPushButton#Navigation {{
+                        background-color: {theme['panel_hot']};
+                        color: {theme['heading']};
+                        border: 1px solid {theme['border_hot']};
+                        border-radius: 4px;
+                        padding: 11px 10px;
+                        text-align: left;
+                        font-weight: 700;
+                    }}
+                    """
                 )
             else:
                 button.setStyleSheet("")
-        if old_index == index:
+
+    def apply_theme(self, theme_name):
+        """Apply one of the five flat colour palettes without changing app state."""
+        global ACTIVE_THEME
+        theme = THEMES.get(theme_name)
+        if theme is None:
             return
-        self.stack.setCurrentIndex(index)
-        effect = self.page_effects[index]
-        effect.setOpacity(0.0)
-        animation = QPropertyAnimation(effect, b"opacity", self)
-        animation.setDuration(430)
-        animation.setStartValue(0.0)
-        animation.setEndValue(1.0)
-        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
-        animation.finished.connect(lambda a=animation: self.page_animations.remove(a)
-                                   if a in self.page_animations else None)
-        self.page_animations.append(animation)
-        animation.start()
+        ACTIVE_THEME = theme
+        self._current_theme = theme
+        self.setStyleSheet(self.professional_stylesheet(theme))
+        if hasattr(self, "navigation_buttons"):
+            self.change_page(self.stack.currentIndex() if hasattr(self, "stack") else 0)
+        self.update()
+
+    @staticmethod
+    def professional_stylesheet(theme):
+        """Build a fully opaque stylesheet from the selected colour palette."""
+        return f"""
+        QMainWindow {{
+            background-color: {theme['bg']};
+        }}
+        QWidget {{
+            color: {theme['text']};
+            font-family: "Segoe UI";
+            font-size: 10pt;
+        }}
+        QFrame#Sidebar {{
+            background-color: {theme['sidebar']};
+            border-right: 2px solid {theme['border']};
+        }}
+        QFrame#TopBar {{
+            background-color: {theme['panel']};
+            border: 1px solid {theme['border']};
+            border-radius: 7px;
+        }}
+        QFrame#Panel {{
+            background-color: {theme['panel']};
+            border: 1px solid {theme['border']};
+            border-radius: 7px;
+        }}
+        QFrame#PanelHot {{
+            background-color: {theme['panel_hot']};
+            border: 1px solid {theme['border_hot']};
+            border-radius: 7px;
+        }}
+        QFrame#TerminalPanel {{
+            background-color: {theme['terminal']};
+            border: 1px solid {theme['border']};
+            border-radius: 7px;
+        }}
+        QLabel#Logo {{
+            color: {theme['accent']};
+            font-size: 23px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }}
+        QLabel#Subtitle, QLabel#Muted {{
+            color: {theme['muted']};
+            font-size: 9pt;
+        }}
+        QLabel#PageTitle {{
+            color: {theme['heading']};
+            font-size: 21px;
+            font-weight: 700;
+        }}
+        QLabel#StatValue {{
+            color: {theme['accent_bright']};
+            font-size: 27px;
+            font-weight: 800;
+        }}
+        QLabel#SectionLabel {{
+            color: {theme['accent_bright']};
+            font-size: 10pt;
+            font-weight: 700;
+        }}
+        QLabel#TopStatus {{
+            color: {theme['success']};
+            font-weight: 700;
+        }}
+        QPushButton {{
+            background-color: {theme['button']};
+            color: {theme['text']};
+            border: 1px solid {theme['border']};
+            border-radius: 5px;
+            padding: 9px 12px;
+            text-align: left;
+        }}
+        QPushButton:hover {{
+            background-color: {theme['button_hover']};
+            border: 1px solid {theme['accent']};
+            color: {theme['heading']};
+        }}
+        QPushButton:pressed {{
+            background-color: {theme['accent_deep']};
+        }}
+        QPushButton#Primary {{
+            background-color: {theme['accent_deep']};
+            border: 1px solid {theme['accent_bright']};
+            color: {theme['heading']};
+            font-weight: 800;
+            text-align: center;
+            padding: 11px 15px;
+        }}
+        QPushButton#Primary:hover {{
+            background-color: {theme['accent_hover']};
+        }}
+        QPushButton#Danger {{
+            background-color: {theme['danger']};
+            border: 1px solid {theme['danger']};
+            color: #FFFFFF;
+            font-weight: 800;
+        }}
+        QPushButton#Navigation {{
+            background-color: {theme['sidebar']};
+            border: 1px solid {theme['sidebar']};
+            padding: 11px 10px;
+            color: {theme['muted']};
+        }}
+        QPushButton#Navigation:hover {{
+            background-color: {theme['panel_hot']};
+            border: 1px solid {theme['border_hot']};
+            color: {theme['heading']};
+        }}
+        QComboBox, QTextEdit, QTableWidget {{
+            background-color: {theme['terminal']};
+            color: {theme['text']};
+            border: 1px solid {theme['border']};
+            border-radius: 5px;
+            padding: 7px;
+            selection-background-color: {theme['accent_deep']};
+        }}
+        QComboBox QAbstractItemView {{
+            background-color: {theme['panel']};
+            color: {theme['text']};
+            selection-background-color: {theme['accent_deep']};
+            border: 1px solid {theme['border_hot']};
+        }}
+        QHeaderView::section {{
+            background-color: {theme['panel_hot']};
+            color: {theme['heading']};
+            border: none;
+            border-bottom: 2px solid {theme['border_hot']};
+            padding: 9px;
+            font-weight: 800;
+        }}
+        QTableWidget {{
+            gridline-color: {theme['border_soft']};
+            alternate-background-color: {theme['panel']};
+            selection-background-color: {theme['accent_deep']};
+        }}
+        QScrollBar:vertical {{
+            background: {theme['sidebar']};
+            width: 10px;
+            margin: 0;
+        }}
+        QScrollBar::handle:vertical {{
+            background: {theme['border_hot']};
+            border-radius: 4px;
+            min-height: 24px;
+        }}
+        QScrollBar::handle:vertical:hover {{
+            background: {theme['accent_bright']};
+        }}
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+            height: 0;
+        }}
+        """
 
     def make_page(self, title, subtitle):
+        """Create a consistent page heading and content layout."""
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(22, 18, 22, 18)
-        layout.setSpacing(13)
-        heading_row = QHBoxLayout()
-        title_label = QLabel(title.upper())
-        title_label.setObjectName("PageTitle")
-        stamp = QLabel("RANSOMLAB  /  LOCAL NODE")
-        stamp.setObjectName("Muted")
-        heading_row.addWidget(title_label)
-        heading_row.addStretch()
-        heading_row.addWidget(stamp)
+        layout.setContentsMargins(26, 22, 26, 22)
+        layout.setSpacing(14)
+
+        heading = QLabel(title)
+        heading.setObjectName("PageTitle")
+
         description = QLabel(subtitle)
         description.setObjectName("Muted")
-        layout.addLayout(heading_row)
+        description.setWordWrap(True)
+
+        layout.addWidget(heading)
         layout.addWidget(description)
-        line = QFrame()
-        line.setFixedHeight(1)
-        line.setStyleSheet("background:#6B471B;border:none;")
-        layout.addWidget(line)
+
+        separator = QFrame()
+        separator.setFrameShape(QFrame.Shape.HLine)
+        separator.setFixedHeight(1)
+        separator.setStyleSheet(
+            f"background-color:{ACTIVE_THEME['border']};border:none;"
+        )
+        layout.addWidget(separator)
         return page, layout
 
     def dashboard_page(self):
         page, layout = self.make_page(
-            "Command Deck",
-            "LIVE SIMULATION OVERVIEW  /  BEHAVIOURAL TELEMETRY  /  DEFENSIVE ANALYSIS"
+            "Dashboard",
+            "Simulation overview, behavioural activity and defensive analysis"
         )
         stats = QGridLayout()
         stats.setSpacing(10)
@@ -638,12 +689,12 @@ class RansomLabWindow(QMainWindow):
         gauge_panel = QFrame()
         gauge_panel.setObjectName("PanelHot")
         gauge_layout = QVBoxLayout(gauge_panel)
-        gauge_title = QLabel("THREAT PRESSURE")
+        gauge_title = QLabel("THREAT RISK")
         gauge_title.setObjectName("SectionLabel")
         self.gauge = RiskGauge()
         self.risk_label = QLabel("LOW // BASELINE")
         self.risk_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.risk_label.setStyleSheet("color:#D8B15A;font-weight:bold;")
+        self.risk_label.setStyleSheet(f"color:{ACTIVE_THEME['accent']};font-weight:bold;")
         gauge_layout.addWidget(gauge_title)
         gauge_layout.addWidget(self.gauge, 1, Qt.AlignmentFlag.AlignCenter)
         gauge_layout.addWidget(self.risk_label)
@@ -651,23 +702,14 @@ class RansomLabWindow(QMainWindow):
         chart_panel = QFrame()
         chart_panel.setObjectName("Panel")
         chart_layout = QVBoxLayout(chart_panel)
-        chart_title = QLabel("FILE ACTIVITY SIGNATURE")
+        chart_title = QLabel("ACTIVITY BREAKDOWN")
         chart_title.setObjectName("SectionLabel")
         self.chart = ActivityChart()
         chart_layout.addWidget(chart_title)
         chart_layout.addWidget(self.chart)
 
-        radar_panel = QFrame()
-        radar_panel.setObjectName("Panel")
-        radar_layout = QVBoxLayout(radar_panel)
-        radar_title = QLabel("SIGNAL RADAR")
-        radar_title.setObjectName("SectionLabel")
-        self.radar = RadarWidget()
-        radar_layout.addWidget(radar_title)
-        radar_layout.addWidget(self.radar, 1)
         middle.addWidget(gauge_panel, 1)
-        middle.addWidget(chart_panel, 2)
-        middle.addWidget(radar_panel, 1)
+        middle.addWidget(chart_panel, 3)
         layout.addLayout(middle, 3)
 
         action_panel = QFrame()
@@ -683,7 +725,7 @@ class RansomLabWindow(QMainWindow):
         action_layout.addWidget(run)
         layout.addWidget(action_panel)
 
-        terminal_title = QLabel(">> LIVE CONSOLE / DETECTION OUTPUT")
+        terminal_title = QLabel("LATEST DETECTION FINDINGS")
         terminal_title.setObjectName("SectionLabel")
         layout.addWidget(terminal_title)
         self.dashboard_findings = TerminalFeed()
@@ -692,8 +734,8 @@ class RansomLabWindow(QMainWindow):
 
     def detection_page(self):
         page, layout = self.make_page(
-            "Threat Engine",
-            "CONTROLLED BEHAVIOUR SIMULATION  /  RULE-BASED DETECTION"
+            "Threat Detection",
+            "Controlled behaviour simulation and rule-based detection"
         )
         panel = QFrame()
         panel.setObjectName("PanelHot")
@@ -709,7 +751,7 @@ class RansomLabWindow(QMainWindow):
         layout.addWidget(panel)
         self.detection_output = QTextEdit()
         self.detection_output.setReadOnly(True)
-        self.detection_output.setFont(QFont("Consolas", 10))
+        self.detection_output.setFont(QFont("Segoe UI", 10))
         self.detection_output.setPlaceholderText("Detection results will appear here...")
         layout.addWidget(self.detection_output, 1)
         buttons = QHBoxLayout()
@@ -805,7 +847,7 @@ class RansomLabWindow(QMainWindow):
         warning.setObjectName("PanelHot")
         warning_layout = QVBoxLayout(warning)
         warning_title = QLabel("!  SAFE MODE ACTIVE")
-        warning_title.setStyleSheet("color:#E5C76B;font-weight:bold;")
+        warning_title.setStyleSheet(f"color:{ACTIVE_THEME['accent_bright']};font-weight:bold;")
         warning_text = QLabel(
             "Recovery operations are restricted to the RANSOMLAB sample-file environment."
         )
@@ -877,23 +919,23 @@ class RansomLabWindow(QMainWindow):
             report = build_report(self.analysis, self.events)
             self.dashboard_findings.clear()
             self.dashboard_findings.append(
-                '<span style="color:#D8B15A">[SIMULATION]</span> Scenario: '
+                f'<span style="color:{ACTIVE_THEME['accent']}">[SIMULATION]</span> Scenario: '
                 + profile
             )
             self.dashboard_findings.append(
-                '<span style="color:#D8B15A">[ENGINE]</span> Generated '
+                f'<span style="color:{ACTIVE_THEME['accent']}">[ENGINE]</span> Generated '
                 + str(len(self.events)) + ' synthetic security events.'
             )
             for item in self.analysis.get("findings", []):
                 self.dashboard_findings.append(
-                    '<span style="color:#E5C76B">[' + str(item["id"]) +
+                    f'<span style="color:{ACTIVE_THEME['accent_bright']}">[' + str(item["id"]) +
                     ']</span> ' + str(item["name"]) +
-                    ' <span style="color:#FF7585">(' +
+                    f' <span style="color:{ACTIVE_THEME['danger']}">(' +
                     str(item["severity"]) + ')</span>'
                 )
             if not self.analysis.get("findings"):
                 self.dashboard_findings.append(
-                    '<span style="color:#D8B15A">[CLEAR]</span> No detection rules triggered.'
+                    f'<span style="color:{ACTIVE_THEME['accent']}">[CLEAR]</span> No detection rules triggered.'
                 )
             self.detection_profile.setCurrentText(profile)
             self.detection_output.setPlainText(report)
@@ -921,12 +963,14 @@ class RansomLabWindow(QMainWindow):
         self.gauge.set_value(self.analysis["score"])
         band = self.analysis["band"]
         risk_colors = {
-            "LOW": "#D8B15A", "ELEVATED": "#E5C76B",
-            "HIGH": "#FF995C", "CRITICAL": "#FF5265"
+            "LOW": ACTIVE_THEME["success"],
+            "ELEVATED": ACTIVE_THEME["warning"],
+            "HIGH": ACTIVE_THEME["accent_bright"],
+            "CRITICAL": ACTIVE_THEME["danger"]
         }
         self.risk_label.setText(f"{band}  //  THREAT LEVEL")
         self.risk_label.setStyleSheet(
-            f"color:{risk_colors.get(band, '#D8B15A')};font-weight:bold;"
+            f"color:{risk_colors.get(band, ACTIVE_THEME['accent'])};font-weight:bold;"
         )
         self.chart.set_values(counts["modified"], counts["renamed"], counts["deleted"])
         self.analytics_chart.set_values(
@@ -952,11 +996,11 @@ class RansomLabWindow(QMainWindow):
                 item = QTableWidgetItem(str(value))
                 if column == 1:
                     if value == "DELETED":
-                        item.setForeground(QColor("#FF5265"))
+                        item.setForeground(QColor(ACTIVE_THEME["danger"]))
                     elif value == "RENAMED":
-                        item.setForeground(QColor("#E5C76B"))
+                        item.setForeground(QColor(ACTIVE_THEME["accent_bright"]))
                     else:
-                        item.setForeground(QColor("#D8B15A"))
+                        item.setForeground(QColor(ACTIVE_THEME["accent"]))
                 self.table.setItem(row, column, item)
 
     def export_events(self):
@@ -1081,14 +1125,14 @@ class RansomLabWindow(QMainWindow):
         self.deleted_card.set_value(0)
         self.gauge.set_value(0)
         self.risk_label.setText("LOW  //  THREAT LEVEL")
-        self.risk_label.setStyleSheet("color:#D8B15A;font-weight:bold;")
+        self.risk_label.setStyleSheet(f"color:{ACTIVE_THEME['accent']};font-weight:bold;")
         self.chart.set_values(0, 0, 0)
         self.analytics_chart.set_values(0, 0, 0)
 
         # Clear all panes that display results from the previous session.
         self.dashboard_findings.clear()
         self.dashboard_findings.append(
-            '<span style="color:#D8B15A">[READY]</span> Session cleared. '
+            f'<span style="color:{ACTIVE_THEME['accent']}">[READY]</span> Session cleared. '
             'Initialise a new controlled simulation when ready.'
         )
         self.detection_output.clear()
@@ -1105,7 +1149,7 @@ class RansomLabWindow(QMainWindow):
 
         self.ticker_label.setText("SESSION CLEARED // ALL SYSTEMS READY")
         self.top_status.setText("● SYSTEM NOMINAL")
-        self.top_status.setStyleSheet("color:#D8B15A;font-weight:bold;")
+        self.top_status.setStyleSheet(f"color:{ACTIVE_THEME['accent']};font-weight:bold;")
 
     def update_clock(self):
         now = datetime.now().astimezone()
@@ -1114,15 +1158,14 @@ class RansomLabWindow(QMainWindow):
         )
 
     def animate_status(self):
-        self.status_visible = not self.status_visible
-        color = "#D8B15A" if self.status_visible else "#9A6A24"
-        self.top_status.setStyleSheet(f"color:{color};font-weight:bold;")
+        """Compatibility no-op: status remains steady in the professional UI."""
+        self.top_status.setStyleSheet(
+            f"color:{ACTIVE_THEME['success']};font-weight:650;"
+        )
 
     def rotate_ticker(self):
-        if not self.ticker_messages:
-            return
-        self.ticker_index = (self.ticker_index + 1) % len(self.ticker_messages)
-        self.ticker_label.setText(self.ticker_messages[self.ticker_index])
+        """Compatibility no-op: the header text remains static and readable."""
+        return
 
 
 def run_app():
