@@ -238,6 +238,21 @@ Check whether another application is using the project files. OneDrive synchroni
 
 If permission errors continue, consider moving the project to a local folder outside OneDrive.
 
+## Application Screenshots
+
+### 1. Main Dashboard
+![RANSOMLAB Dashboard](screenshots/dashboard.png)
+
+### 2. Threat Detection
+![Threat Detection](screenshots/threat_detection.png)
+
+### 3. Integrity Centre
+![Integrity Centre](screenshots/integrity_centre.png)
+
+### 4. Recovery Centre
+![Recovery Centre](screenshots/recovery_centre.png)
+
+
 ## Future Enhancements
 
 - More behavioural detection rules.
