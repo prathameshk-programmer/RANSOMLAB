@@ -2,6 +2,10 @@
 import shutil
 from pathlib import Path
 
+from ransomlab.logging_config import get_logger
+
+
+logger = get_logger(__name__)
 
 # Project directories
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -46,10 +50,12 @@ def ensure_directories():
     try:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
-    except OSError as error:
-        raise OSError(
-            f"Unable to create the project data directories: {error}"
-        ) from error
+
+        logger.info("Project data directories are ready.")
+
+    except OSError:
+        logger.exception("Unable to create project data directories.")
+        raise
 
 
 def ensure_sample_files():
@@ -67,10 +73,16 @@ def ensure_sample_files():
             if file_path.is_file():
                 created_files.append(file_path)
 
-        except OSError as error:
-            raise OSError(
-                f"Unable to prepare sample file '{file_path}': {error}"
-            ) from error
+        except OSError:
+            logger.exception(
+                "Unable to prepare a synthetic sample file."
+            )
+            raise
+
+    logger.info(
+        "Sample-file preparation completed. Files available: %s.",
+        len(created_files)
+    )
 
     return created_files
 
@@ -84,6 +96,7 @@ def create_snapshot(source_dir=SAMPLE_DIR, snapshot_dir=SNAPSHOT_DIR):
     snapshot_dir = Path(snapshot_dir).resolve()
 
     if not source_dir.is_dir():
+        logger.warning("Snapshot creation rejected: source directory missing.")
         raise FileNotFoundError(
             f"Sample directory does not exist: {source_dir}"
         )
@@ -111,13 +124,16 @@ def create_snapshot(source_dir=SAMPLE_DIR, snapshot_dir=SNAPSHOT_DIR):
             shutil.copy2(source_file, destination_file)
             copied += 1
 
+        logger.info(
+            "Recovery snapshot created successfully. Files copied: %s.",
+            copied
+        )
+
         return copied
 
-    except OSError as error:
-        raise OSError(
-            f"Unable to create the recovery snapshot at "
-            f"'{snapshot_dir}': {error}"
-        ) from error
+    except OSError:
+        logger.exception("Recovery snapshot creation failed.")
+        raise
 
 
 def restore_snapshot(snapshot_dir=SNAPSHOT_DIR, destination_dir=SAMPLE_DIR):
@@ -129,6 +145,7 @@ def restore_snapshot(snapshot_dir=SNAPSHOT_DIR, destination_dir=SAMPLE_DIR):
     destination_dir = Path(destination_dir).resolve()
 
     if not snapshot_dir.is_dir():
+        logger.warning("Recovery rejected: snapshot directory missing.")
         raise FileNotFoundError(
             f"No recovery snapshot was found at '{snapshot_dir}'. "
             "Create a snapshot first."
@@ -152,10 +169,13 @@ def restore_snapshot(snapshot_dir=SNAPSHOT_DIR, destination_dir=SAMPLE_DIR):
             shutil.copy2(snapshot_file, destination_file)
             restored += 1
 
+        logger.info(
+            "Recovery completed successfully. Files restored: %s.",
+            restored
+        )
+
         return restored
 
-    except OSError as error:
-        raise OSError(
-            f"Unable to restore the sample files into "
-            f"'{destination_dir}': {error}"
-        ) from error
+    except OSError:
+        logger.exception("Recovery operation failed.")
+        raise
