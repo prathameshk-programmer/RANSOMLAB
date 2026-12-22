@@ -45,32 +45,116 @@ SAMPLE_CONTENT = {
 }
 
 
+def _is_link(path):
+    """Identify symbolic links and supported directory junctions."""
+    if path.is_symlink():
+        return True
+
+    is_junction = getattr(path, "is_junction", None)
+
+    return bool(is_junction and is_junction())
+
+
+def _validate_path_components(path):
+    """Reject paths containing symbolic links or directory junctions."""
+    path = Path(path).expanduser().absolute()
+
+    current = Path(path.anchor)
+
+    for part in path.parts[1:]:
+        current = current / part
+
+        if _is_link(current):
+            raise ValueError(
+                f"Unsafe symbolic-link or junction path detected: {current}"
+            )
+
+    return path.resolve()
+
+
+def _validate_directory_path(path, description):
+    """Validate a directory path without following unsafe links."""
+    resolved = _validate_path_components(path)
+
+    if resolved.exists() and not resolved.is_dir():
+        raise NotADirectoryError(
+            f"{description} path is not a directory: {resolved}"
+        )
+
+    return resolved
+
+
+def _validate_no_overlap(first, second):
+    """Prevent source and destination directory overlap."""
+    if first == second:
+        raise ValueError(
+            "Source and destination directories cannot be the same."
+        )
+
+    if first in second.parents or second in first.parents:
+        raise ValueError(
+            "Source and destination directories cannot overlap."
+        )
+
+
+def _validate_copy_destination(destination):
+    """Reject an existing symbolic link at a destination file path."""
+    if _is_link(destination):
+        raise ValueError(
+            f"Unsafe destination link detected: {destination}"
+        )
+
+    if destination.exists() and not destination.is_file():
+        raise IsADirectoryError(
+            f"Destination is not a regular file: {destination}"
+        )
+
+
 def ensure_directories():
     """Create the required project directories."""
     try:
+        _validate_directory_path(DATA_DIR, "Data directory")
+        _validate_directory_path(SAMPLE_DIR, "Sample directory")
+
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
 
         logger.info("Project data directories are ready.")
 
     except OSError:
-        logger.exception("Unable to create project data directories.")
+        logger.exception(
+            "Unable to create project data directories."
+        )
         raise
 
 
 def ensure_sample_files():
     """Create synthetic sample files if they do not already exist."""
     ensure_directories()
+
     created_files = []
 
     for filename, content in SAMPLE_CONTENT.items():
         file_path = SAMPLE_DIR / filename
 
         try:
-            if not file_path.exists():
-                file_path.write_text(content, encoding="utf-8")
+            if _is_link(file_path):
+                raise ValueError(
+                    f"Unsafe symbolic link in sample directory: {filename}"
+                )
 
-            if file_path.is_file():
+            if file_path.exists() and not file_path.is_file():
+                raise FileExistsError(
+                    f"Sample path is not a regular file: {file_path}"
+                )
+
+            if not file_path.exists():
+                file_path.write_text(
+                    content,
+                    encoding="utf-8"
+                )
+
+            if file_path.is_file() and not _is_link(file_path):
                 created_files.append(file_path)
 
         except OSError:
@@ -89,25 +173,36 @@ def ensure_sample_files():
 
 def create_snapshot(source_dir=SAMPLE_DIR, snapshot_dir=SNAPSHOT_DIR):
     """
-    Copy controlled sample files into the recovery snapshot.
-    Existing snapshots are updated without deleting the folder.
+    Copy regular files into a recovery snapshot.
+
+    Symbolic links, junctions, and non-file entries are skipped.
+    Existing unrelated snapshot files are preserved.
     """
-    source_dir = Path(source_dir).resolve()
-    snapshot_dir = Path(snapshot_dir).resolve()
+    source_dir = _validate_directory_path(
+        source_dir,
+        "Sample directory"
+    )
+
+    snapshot_dir = _validate_directory_path(
+        snapshot_dir,
+        "Snapshot directory"
+    )
 
     if not source_dir.is_dir():
-        logger.warning("Snapshot creation rejected: source directory missing.")
+        logger.warning(
+            "Snapshot creation rejected: source directory missing."
+        )
         raise FileNotFoundError(
             f"Sample directory does not exist: {source_dir}"
         )
 
-    if source_dir == snapshot_dir:
-        raise ValueError(
-            "Source and snapshot directories cannot be the same."
-        )
+    _validate_no_overlap(source_dir, snapshot_dir)
 
     try:
-        snapshot_dir.mkdir(parents=True, exist_ok=True)
+        snapshot_dir.mkdir(
+            parents=True,
+            exist_ok=True
+        )
 
         if not snapshot_dir.is_dir():
             raise NotADirectoryError(
@@ -117,11 +212,24 @@ def create_snapshot(source_dir=SAMPLE_DIR, snapshot_dir=SNAPSHOT_DIR):
         copied = 0
 
         for source_file in source_dir.iterdir():
-            if source_file.is_symlink() or not source_file.is_file():
+            if _is_link(source_file):
+                logger.warning(
+                    "Skipping unsafe source link during snapshot creation."
+                )
+                continue
+
+            if not source_file.is_file():
                 continue
 
             destination_file = snapshot_dir / source_file.name
-            shutil.copy2(source_file, destination_file)
+
+            _validate_copy_destination(destination_file)
+
+            shutil.copy2(
+                source_file,
+                destination_file
+            )
+
             copied += 1
 
         logger.info(
@@ -136,37 +244,64 @@ def create_snapshot(source_dir=SAMPLE_DIR, snapshot_dir=SNAPSHOT_DIR):
         raise
 
 
-def restore_snapshot(snapshot_dir=SNAPSHOT_DIR, destination_dir=SAMPLE_DIR):
+def restore_snapshot(
+    snapshot_dir=SNAPSHOT_DIR,
+    destination_dir=SAMPLE_DIR
+):
     """
-    Restore files from the project snapshot into the sample directory.
-    Does not delete unrelated files.
+    Restore regular files from the recovery snapshot.
+
+    Symbolic links and non-file entries are skipped.
+    Existing unrelated destination files are preserved.
     """
-    snapshot_dir = Path(snapshot_dir).resolve()
-    destination_dir = Path(destination_dir).resolve()
+    snapshot_dir = _validate_directory_path(
+        snapshot_dir,
+        "Snapshot directory"
+    )
+
+    destination_dir = _validate_directory_path(
+        destination_dir,
+        "Recovery destination"
+    )
 
     if not snapshot_dir.is_dir():
-        logger.warning("Recovery rejected: snapshot directory missing.")
+        logger.warning(
+            "Recovery rejected: snapshot directory missing."
+        )
         raise FileNotFoundError(
             f"No recovery snapshot was found at '{snapshot_dir}'. "
             "Create a snapshot first."
         )
 
-    if snapshot_dir == destination_dir:
-        raise ValueError(
-            "Snapshot and destination directories cannot be the same."
-        )
+    _validate_no_overlap(snapshot_dir, destination_dir)
 
     try:
-        destination_dir.mkdir(parents=True, exist_ok=True)
+        destination_dir.mkdir(
+            parents=True,
+            exist_ok=True
+        )
 
         restored = 0
 
         for snapshot_file in snapshot_dir.iterdir():
-            if snapshot_file.is_symlink() or not snapshot_file.is_file():
+            if _is_link(snapshot_file):
+                logger.warning(
+                    "Skipping unsafe snapshot link during restoration."
+                )
+                continue
+
+            if not snapshot_file.is_file():
                 continue
 
             destination_file = destination_dir / snapshot_file.name
-            shutil.copy2(snapshot_file, destination_file)
+
+            _validate_copy_destination(destination_file)
+
+            shutil.copy2(
+                snapshot_file,
+                destination_file
+            )
+
             restored += 1
 
         logger.info(
