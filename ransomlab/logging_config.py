@@ -14,12 +14,13 @@ BACKUP_COUNT = 3
 
 def setup_logging(log_dir=None, level=logging.INFO):
     """Configure rotating file logging for the RANSOMLAB application."""
+
     logger = logging.getLogger("ransomlab")
     logger.setLevel(level)
     logger.propagate = False
 
     target_dir = (
-        Path(log_dir).resolve()
+        Path(log_dir).expanduser().resolve()
         if log_dir is not None
         else DEFAULT_LOG_DIR.resolve()
     )
@@ -28,13 +29,27 @@ def setup_logging(log_dir=None, level=logging.INFO):
 
     log_path = (target_dir / LOG_FILENAME).resolve()
 
-    # Reuse an existing handler only when it targets this exact log file.
-    for handler in logger.handlers:
-        if (
-            isinstance(handler, RotatingFileHandler)
-            and Path(handler.baseFilename).resolve() == log_path
-        ):
-            return logger
+    matching_handler = None
+
+    # Find an existing handler for the requested log destination.
+    for handler in logger.handlers[:]:
+
+        if not isinstance(handler, RotatingFileHandler):
+            continue
+
+        handler_path = Path(handler.baseFilename).resolve()
+
+        if handler_path == log_path and matching_handler is None:
+            matching_handler = handler
+            continue
+
+        # Remove obsolete or duplicate RANSOMLAB file handlers.
+        logger.removeHandler(handler)
+        handler.close()
+
+    # Reuse the existing handler when the destination is unchanged.
+    if matching_handler is not None:
+        return logger
 
     handler = RotatingFileHandler(
         log_path,
@@ -57,6 +72,7 @@ def setup_logging(log_dir=None, level=logging.INFO):
 
 def get_logger(name):
     """Return a logger within the RANSOMLAB logging hierarchy."""
+
     if not isinstance(name, str) or not name.strip():
         raise ValueError("Logger name must be a non-empty string.")
 
