@@ -1,4 +1,7 @@
 
+from ransomlab.models import VALID_ACTIONS
+
+
 RULES = [
     {
         "id": "R001",
@@ -33,7 +36,51 @@ RULES = [
 ]
 
 
+def _validate_events(events):
+    """Validate and safely collect security events."""
+
+    if events is None:
+        raise TypeError("Events must be an iterable of security events.")
+
+    if isinstance(events, (str, bytes, dict)):
+        raise TypeError(
+            "Events must be an iterable of event objects, not text or a dictionary."
+        )
+
+    try:
+        event_list = list(events)
+    except TypeError as exc:
+        raise TypeError(
+            "Events must be an iterable of security events."
+        ) from exc
+
+    for index, event in enumerate(event_list):
+
+        if not hasattr(event, "action"):
+            raise ValueError(
+                f"Event at index {index} is missing the action attribute."
+            )
+
+        action = event.action
+
+        if not isinstance(action, str):
+            raise TypeError(
+                f"Event action at index {index} must be a string."
+            )
+
+        if action not in VALID_ACTIONS:
+            raise ValueError(
+                f"Unsupported event action at index {index}: {action}"
+            )
+
+    return event_list
+
+
 def analyze_events(events):
+    """Analyse synthetic security events using behavioural rules."""
+
+    events = _validate_events(events)
+
     modified = sum(e.action == "MODIFIED" for e in events)
     renamed = sum(e.action == "RENAMED" for e in events)
     deleted = sum(e.action == "DELETED" for e in events)
@@ -54,6 +101,7 @@ def analyze_events(events):
         + max(0, total - 5) * 2
     )
 
+    # Combined behavioural bonuses.
     if modified >= 4 and renamed >= 2:
         score += 10
 
