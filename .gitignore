@@ -1,9 +1,33 @@
-__.pycache__/
+
+# Python cache files
+__pycache__/
 *.py[cod]
+
+# Virtual environments
 .venv/
 venv/
+
+# Environment variables
 .env
+.env.*
+
+# IDE configuration
 .idea/
 .vscode/
+
+# Testing and coverage
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Log files
 *.log
+
+# Build and distribution
+build/
+dist/
+*.egg-info/
+
+# Operating system files
+.DS_Store
+Thumbs.db
