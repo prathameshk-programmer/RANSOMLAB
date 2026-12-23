@@ -1,3 +1,4 @@
+
 # RANSOMLAB
 
 ### Ransomware Behaviour Simulation & Defensive Analysis Platform
@@ -68,7 +69,9 @@ RANSOMLAB/
 ├── main.py
 ├── requirements.txt
 ├── README.md
+├── CHANGELOG.md
 ├── .gitignore
+│
 ├── ransomlab/
 │   ├── __init__.py
 │   ├── models.py
@@ -79,25 +82,38 @@ RANSOMLAB/
 │   ├── report.py
 │   ├── logging_config.py
 │   └── ui.py
+│
 ├── data/
 │   ├── sample_files/
 │   ├── recovery_snapshot/
 │   ├── logs/
 │   └── integrity_manifest.json
+│
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── DETECTION_METHODOLOGY.md
 │   ├── PROJECT_NOTES.md
 │   ├── RECOVERY_WORKFLOW.md
-│   └── screenshots/
+│   └── SECURITY_MODEL.md
+│
+├── screenshots/
+│   ├── dashboard.png
+│   ├── threat_detection.png
+│   ├── integrity_centre.png
+│   └── recovery_centre.png
+│
 └── tests/
     ├── __init__.py
     ├── test_core.py
+    ├── test_detector.py
+    ├── test_detector_validation.py
+    ├── test_engine_validation.py
     ├── test_integrity.py
+    ├── test_logging.py
+    ├── test_models_validation.py
     ├── test_recovery.py
     ├── test_report.py
-    ├── test_detector.py
-    └── test_logging.py
+    └── test_storage_security.py
 ```
 
 ---
@@ -181,8 +197,10 @@ Test coverage includes:
 
 - Core application functionality.
 - Detection engine scoring and behavioural rules.
+- Input validation for events and simulation profiles.
 - File integrity verification.
 - Snapshot and recovery operations.
+- Storage path and file-operation security.
 - Security report generation and validation.
 - Application logging and diagnostics.
 
@@ -244,6 +262,8 @@ The detection engine combines event counts and behavioural indicators to calcula
 
 The detection system demonstrates the fundamentals of behavioural threat analysis rather than providing production-grade malware detection.
 
+For the detailed detection rules and scoring methodology, see [Detection Methodology](docs/DETECTION_METHODOLOGY.md).
+
 ---
 
 ## Security and Safety
@@ -257,6 +277,8 @@ RANSOMLAB is designed for controlled cybersecurity education.
 - Does not conduct unauthorised system or network activity.
 - Restricts integrity monitoring to the designated sample directory.
 - Preserves unrelated files during recovery demonstrations.
+
+For additional information, see [Security Model](docs/SECURITY_MODEL.md).
 
 ---
 
@@ -322,7 +344,9 @@ Explore the technical documentation:
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Detection Methodology](docs/DETECTION_METHODOLOGY.md)
 - [Recovery Workflow](docs/RECOVERY_WORKFLOW.md)
+- [Security Model](docs/SECURITY_MODEL.md)
 - [Project Notes](docs/PROJECT_NOTES.md)
+- [Changelog](CHANGELOG.md)
 
 ---
 
