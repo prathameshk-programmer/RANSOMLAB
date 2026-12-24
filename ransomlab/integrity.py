@@ -163,7 +163,7 @@ def verify_manifest(directory=SAMPLE_DIR, manifest_path=None):
             status = "MISSING"
             missing += 1
 
-        elif file_hash(path) != original_hash:
+        elif file_hash(path) != original_hash.lower():
             status = "MODIFIED"
             modified += 1
 
